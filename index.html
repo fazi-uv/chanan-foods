@@ -214,7 +214,31 @@
       .hero-card small { color: var(--muted); font-size: 0.78rem; }
 
       /* ---------- Feature strip ---------- */
-      .features { background: var(--surface); border-bottom: 1px solid var(--line); }
+            /* ---------- Product slider ---------- */
+      .prod-slider { padding: 36px 0 10px; background: var(--bg); }
+      .ps-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+      .ps-head h2 { margin: 10px 0 0; }
+      .ps-arrows { display: flex; gap: 10px; flex: none; }
+      .ps-arrow { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--green); font-size: 1.5rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s ease, color 0.15s ease; }
+      .ps-arrow:hover { background: var(--green); color: #fff; }
+      .ps-track { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 20px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+      .ps-track::-webkit-scrollbar { display: none; }
+      .ps-card { flex: 0 0 240px; scroll-snap-align: start; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; cursor: pointer; box-shadow: var(--shadow); transition: transform 0.15s ease; }
+      .ps-card:hover { transform: translateY(-3px); }
+      .ps-img { position: relative; background: #f6f3ec; aspect-ratio: 4 / 4.2; }
+      .ps-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+      .ps-body { padding: 12px 14px 14px; }
+      .ps-cat { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--green); }
+      .ps-card h3 { font-size: 1.02rem; margin: 4px 0 2px; line-height: 1.25; }
+      .ps-card .ps-urdu { color: var(--gold); font-size: 0.92rem; }
+      .prod.flash { outline: 3px solid var(--gold); outline-offset: 2px; }
+      @media (max-width: 860px) {
+        .prod-slider { padding-top: 28px; }
+        .ps-card { flex-basis: 68%; }
+        .ps-head h2 { font-size: 1.6rem; }
+        .ps-arrow { width: 40px; height: 40px; }
+      }
+.features { background: var(--surface); border-bottom: 1px solid var(--line); }
       .features .wrap {
         display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding-top: 22px; padding-bottom: 22px;
       }
@@ -584,6 +608,22 @@
               <span><b>15 Products</b><small>The full Chanan Foods range</small></span>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section class="prod-slider" aria-label="Product slider">
+        <div class="wrap">
+          <div class="ps-head">
+            <div>
+              <span class="kicker">Chanan Foods Range</span>
+              <h2>Explore Our Range</h2>
+            </div>
+            <div class="ps-arrows">
+              <button class="ps-arrow" id="psPrev" aria-label="Previous products">&#8249;</button>
+              <button class="ps-arrow" id="psNext" aria-label="Next products">&#8250;</button>
+            </div>
+          </div>
+          <div class="ps-track" id="psTrack"></div>
         </div>
       </section>
 
@@ -1280,7 +1320,73 @@
           });
         });
 
+        /* ---------- Product slider (auto-slides every 5 seconds) ---------- */
+        function goToProduct(id) {
+          var idx = -1;
+          PRODUCTS.forEach(function (p, i) { if (p.id === id) idx = i; });
+          if (idx < 0) return;
+          if (typeof setFilter === "function") setFilter("all");
+          if (typeof searchInput !== "undefined" && searchInput) { searchInput.value = ""; searchQuery = ""; renderProducts(); }
+          var shop = document.getElementById("shop");
+          if (shop) shop.scrollIntoView({ behavior: "smooth" });
+          setTimeout(function () {
+            var cards = grid.querySelectorAll(".prod");
+            var card = cards[idx];
+            if (!card) return;
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+            card.classList.add("flash");
+            setTimeout(function () { card.classList.remove("flash"); }, 2200);
+          }, 650);
+        }
+        function buildSlider() {
+          var track = document.getElementById("psTrack");
+          if (!track) return;
+          var html = "";
+          PRODUCTS.forEach(function (p) {
+            html += '<article class="ps-card" data-id="' + p.id + '" tabindex="0" aria-label="' + p.name + '">' +
+              '<div class="ps-img">' + (p.badge ? '<span class="badge ' + p.badgeClass + '">' + p.badge + '</span>' : '') + '<img src="' + p.img + '" alt="' + p.alt + '" loading="lazy" /></div>' +
+              '<div class="ps-body"><span class="ps-cat">' + p.catLabel + '</span><h3>' + p.name + '</h3><span class="ps-urdu urdu" lang="ur" dir="rtl">' + p.urdu + '</span></div>' +
+            '</article>';
+          });
+          track.innerHTML = html;
+          var cards = Array.prototype.slice.call(track.children);
+          function cardStep() { var c = cards[0]; return c ? c.getBoundingClientRect().width + 16 : 260; }
+          function next() {
+            if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 12) {
+              track.scrollTo({ left: 0, behavior: "smooth" });
+            } else {
+              track.scrollBy({ left: cardStep(), behavior: "smooth" });
+            }
+          }
+          function prev() {
+            if (track.scrollLeft <= 12) {
+              track.scrollTo({ left: track.scrollWidth, behavior: "smooth" });
+            } else {
+              track.scrollBy({ left: -cardStep(), behavior: "smooth" });
+            }
+          }
+          var timer = null;
+          function stopAuto() { if (timer) { clearInterval(timer); timer = null; } }
+          function startAuto() { stopAuto(); timer = setInterval(next, 5000); }
+          document.getElementById("psNext").addEventListener("click", function () { next(); startAuto(); });
+          document.getElementById("psPrev").addEventListener("click", function () { prev(); startAuto(); });
+          track.addEventListener("pointerenter", stopAuto);
+          track.addEventListener("pointerleave", startAuto);
+          track.addEventListener("touchstart", stopAuto, { passive: true });
+          track.addEventListener("touchend", function () { setTimeout(startAuto, 3000); }, { passive: true });
+          document.addEventListener("visibilitychange", function () { if (document.hidden) stopAuto(); else startAuto(); });
+          track.addEventListener("click", function (e) {
+            var card = e.target.closest(".ps-card");
+            if (card) goToProduct(card.getAttribute("data-id"));
+          });
+          track.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") { var card = e.target.closest(".ps-card"); if (card) goToProduct(card.getAttribute("data-id")); }
+          });
+          startAuto();
+        }
+
         renderProducts();
+        buildSlider();
         renderCart();
       })();
     </script>
