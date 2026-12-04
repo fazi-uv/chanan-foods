@@ -456,10 +456,10 @@
       @media (max-width: 860px) {
         nav.main { display: none; }
         .wrap { padding-left: 16px; padding-right: 16px; }
-        .header-in { gap: 12px; min-height: 76px; }
+        .header-in { gap: 12px; min-height: 96px; position: relative; }
         .menu-btn { display: grid; order: 1; }
-        .brand { order: 2; flex: 1; justify-content: center; }
-        .brand-logo { height: 60px; }
+        .brand { order: 2; position: absolute; left: 50%; transform: translateX(-50%); }
+        .brand-logo { height: 74px; }
         .header-actions { order: 3; margin-left: 0; }
         .header-actions .icon-btn { display: none; }
         .call-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--green); color: #fff; font-weight: 700; font-size: 0.9rem; text-decoration: none; padding: 0 14px; min-height: 42px; border-radius: 999px; box-shadow: 0 8px 18px rgba(23, 113, 58, 0.28); }
